@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getStripe } from "@/lib/stripe";
+import { getStripe, stripeEnabled } from "@/lib/stripe";
+import { PLANS } from "@/lib/plans";
 
 function baseUrl() {
   return process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
@@ -90,8 +91,25 @@ export async function startCheckout(formData: FormData) {
   const { user, role } = await requireRole(orgId);
   if (!isAdmin(role)) redirect(`/org/${orgId}?error=Admins only`);
 
-  const stripe = getStripe();
   const admin = createAdminClient();
+
+  // Demo billing mode (no Stripe account — Stripe isn't available in every
+  // country). Grant Pro directly, mirroring what the webhook does on a real
+  // checkout.session.completed. The live Stripe path below is untouched.
+  if (!stripeEnabled()) {
+    await admin
+      .from("orgs")
+      .update({
+        plan: "pro",
+        plan_status: "active",
+        ai_messages_limit: PLANS.pro.aiMessagesLimit,
+      })
+      .eq("id", orgId);
+    revalidatePath(`/org/${orgId}`);
+    redirect(`/org/${orgId}?billing=success`);
+  }
+
+  const stripe = getStripe();
   const { data: org } = await admin
     .from("orgs")
     .select("id, name, stripe_customer_id")
@@ -131,8 +149,27 @@ export async function openBillingPortal(formData: FormData) {
   const { role } = await requireRole(orgId);
   if (!isAdmin(role)) redirect(`/org/${orgId}?error=Admins only`);
 
-  const stripe = getStripe();
   const admin = createAdminClient();
+
+  // Demo billing mode: "Manage billing" downgrades back to Free so the full
+  // upgrade ↔ cancel round-trip is demoable without Stripe.
+  if (!stripeEnabled()) {
+    await admin
+      .from("orgs")
+      .update({
+        plan: "free",
+        plan_status: "canceled",
+        ai_messages_limit: PLANS.free.aiMessagesLimit,
+      })
+      .eq("id", orgId);
+    revalidatePath(`/org/${orgId}`);
+    redirect(
+      `/org/${orgId}?message=` +
+        encodeURIComponent("Downgraded to Free (demo billing)"),
+    );
+  }
+
+  const stripe = getStripe();
   const { data: org } = await admin
     .from("orgs")
     .select("stripe_customer_id")

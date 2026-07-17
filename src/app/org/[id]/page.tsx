@@ -89,7 +89,7 @@ export default async function OrgPage({
 
         {billing === "success" && (
           <p className="rounded-md bg-green-50 px-3 py-2 text-sm text-green-700">
-            Subscription active — thanks! (Plan updates via Stripe webhook.)
+            You&apos;re on Pro now — thanks! Your AI message limit has been raised.
           </p>
         )}
         {error && (
