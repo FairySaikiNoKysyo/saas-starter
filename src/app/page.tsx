@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import Header from "@/components/Header";
 import SubmitButton from "@/components/SubmitButton";
+import Flash, { type FlashMessage } from "@/components/Flash";
 import { createOrg } from "./actions";
 
 type OrgRow = {
@@ -32,24 +33,19 @@ export default async function Home({
     .order("created_at");
   const rows = (data ?? []) as unknown as OrgRow[];
 
+  const flashes: FlashMessage[] = [
+    ...(error ? [{ kind: "error" as const, text: error }] : []),
+    ...(message ? [{ kind: "info" as const, text: message }] : []),
+  ];
+
   return (
     <>
       <Header email={user.email ?? ""} />
+      <Flash messages={flashes} />
       <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 p-6">
         <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
           Your organizations
         </h1>
-
-        {error && (
-          <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300">
-            {error}
-          </p>
-        )}
-        {message && (
-          <p className="rounded-md bg-green-50 px-3 py-2 text-sm text-green-700 dark:bg-green-950/50 dark:text-green-300">
-            {message}
-          </p>
-        )}
 
         {/* Org list */}
         <section className="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">

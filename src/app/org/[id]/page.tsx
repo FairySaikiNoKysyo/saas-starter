@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import Header from "@/components/Header";
 import AiChat from "@/components/AiChat";
 import SubmitButton from "@/components/SubmitButton";
+import Flash, { type FlashMessage } from "@/components/Flash";
 import {
   inviteMember,
   removeMember,
@@ -81,9 +82,23 @@ export default async function OrgPage({
     Math.round((org.ai_messages_used / org.ai_messages_limit) * 100),
   );
 
+  const flashes: FlashMessage[] = [
+    ...(billing === "success"
+      ? [
+          {
+            kind: "success" as const,
+            text: "You're on Pro now — thanks! Your AI message limit has been raised.",
+          },
+        ]
+      : []),
+    ...(error ? [{ kind: "error" as const, text: error }] : []),
+    ...(message ? [{ kind: "info" as const, text: message }] : []),
+  ];
+
   return (
     <>
       <Header email={user.email ?? ""} />
+      <Flash messages={flashes} />
       <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 p-6">
         <div className="flex items-center gap-3">
           <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
@@ -96,22 +111,6 @@ export default async function OrgPage({
             your role: {role}
           </span>
         </div>
-
-        {billing === "success" && (
-          <p className="rounded-md bg-green-50 px-3 py-2 text-sm text-green-700 dark:bg-green-950/50 dark:text-green-300">
-            You&apos;re on Pro now — thanks! Your AI message limit has been raised.
-          </p>
-        )}
-        {error && (
-          <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300">
-            {error}
-          </p>
-        )}
-        {message && (
-          <p className="rounded-md bg-green-50 px-3 py-2 text-sm text-green-700 dark:bg-green-950/50 dark:text-green-300">
-            {message}
-          </p>
-        )}
 
         {/* Billing */}
         <section className="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">

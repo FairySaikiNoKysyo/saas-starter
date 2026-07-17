@@ -1,5 +1,6 @@
 import { login, signup } from "./actions";
 import SubmitButton from "@/components/SubmitButton";
+import Flash, { type FlashMessage } from "@/components/Flash";
 
 export default async function LoginPage({
   searchParams,
@@ -8,8 +9,14 @@ export default async function LoginPage({
 }) {
   const { error, message } = await searchParams;
 
+  const flashes: FlashMessage[] = [
+    ...(error ? [{ kind: "error" as const, text: error }] : []),
+    ...(message ? [{ kind: "info" as const, text: message }] : []),
+  ];
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-gray-50 p-4 dark:bg-gray-950">
+      <Flash messages={flashes} />
       <div className="w-full max-w-sm rounded-xl border border-gray-200 bg-white p-8 shadow-sm dark:border-gray-800 dark:bg-gray-900">
         <h1 className="mb-1 text-2xl font-semibold text-gray-900 dark:text-gray-100">
           Team SaaS Starter
@@ -17,17 +24,6 @@ export default async function LoginPage({
         <p className="mb-6 text-sm text-gray-600 dark:text-gray-400">
           Multi-tenant SaaS with teams, Stripe billing, and an AI assistant.
         </p>
-
-        {error && (
-          <p className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300">
-            {error}
-          </p>
-        )}
-        {message && (
-          <p className="mb-4 rounded-md bg-green-50 px-3 py-2 text-sm text-green-700 dark:bg-green-950/50 dark:text-green-300">
-            {message}
-          </p>
-        )}
 
         <form className="space-y-4">
           <div>
