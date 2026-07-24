@@ -27,7 +27,25 @@ monetizable product, not just an AI demo. Companion projects:
 ## Stack
 
 Next.js 16 (App Router) · TypeScript · Tailwind v4 · Supabase (Auth, Postgres,
-RLS) · Stripe · Google Gemini. All free tiers (Stripe in test mode).
+RLS) · Stripe · Google Gemini. All free tiers. Stripe is optional — see
+**Billing** below.
+
+## Billing: real Stripe integration, demoable without an account
+
+The repo ships a **real Stripe integration** — subscription **Checkout**,
+on-demand **customer creation**, a **signature-verified webhook** that syncs
+plan/limits, and the customer **billing portal** (`src/lib/stripe.ts`,
+`src/app/org/[id]/actions.ts`, `src/app/api/stripe/webhook/`).
+
+Because Stripe's merchant onboarding isn't available in the author's region, the
+**deployed demo runs in a self-contained "demo billing" mode**: with no
+`STRIPE_SECRET_KEY`, *Upgrade* flips the org to **Pro** and *Manage billing*
+flips it back to **Free** — the exact same database changes the Stripe webhook
+would make — so the full upgrade ↔ downgrade cycle is demoable end to end.
+
+**Set the `STRIPE_*` keys and the live Checkout + webhook path takes over,
+unchanged** — no code edits. The switch is a single runtime check
+(`stripeEnabled()`); the demo and live paths sit side by side in the same code.
 
 ## How it fits together
 
@@ -55,7 +73,12 @@ copy Project URL, `anon` key, `service_role` key.
 ### 2. Gemini
 Free key at [aistudio.google.com](https://aistudio.google.com).
 
-### 3. Stripe (test mode)
+### 3. Stripe (optional — enables live billing)
+
+Skip this and the app runs in **demo-billing mode** (Upgrade/Manage flip the
+plan directly in the DB — see **Billing** above). To wire up the real Stripe
+flow instead:
+
 1. [dashboard.stripe.com](https://dashboard.stripe.com) → **Test mode**.
 2. Create a **Product** with a recurring **Price** → copy the price id
    (`price_...`) into `STRIPE_PRICE_ID`.
@@ -74,11 +97,15 @@ npm install
 npm run dev
 ```
 
-Sign up two accounts to test inviting a teammate. Use Stripe's test card
-`4242 4242 4242 4242` (any future date / CVC) to upgrade.
+Sign up two accounts to test inviting a teammate.
 
 > After signing up, the first org you create makes you its **owner**
 > automatically.
+
+**Upgrading to Pro:** if you completed step 3 and set the `STRIPE_*` keys, use
+Stripe's test card `4242 4242 4242 4242` (any future date / CVC) to go through
+real Checkout. Without those keys the app is in demo-billing mode — *Upgrade*
+and *Manage billing* flip the plan directly, no card needed.
 
 ## Deploy
 
