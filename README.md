@@ -13,8 +13,10 @@ monetizable product, not just an AI demo. Companion projects:
 
 ## What it demonstrates
 
-- **Multi-tenancy** — users create orgs, invite teammates, assign roles
-  (owner/admin/member). All data is scoped to an org.
+- **Multi-tenancy** — users create orgs and add existing teammates by email;
+  every org has an **owner** plus **members**, with admin privileges enforced by
+  RLS (the `owner`/`admin`/`member` roles all exist in the schema). All data is
+  scoped to an org.
 - **RLS isolation (the security core)** — Postgres Row Level Security guarantees
   one org can never read another's data; membership is checked by
   `SECURITY DEFINER` helpers (`is_member`, `is_org_admin`) to avoid policy
@@ -53,7 +55,7 @@ unchanged** — no code edits. The switch is a single runtime check
 Auth (Supabase) ──▶ Dashboard: create org (bootstrapped server-side)
         │
         ▼
-   /org/[id]  ── RLS: members only ──┬─ Team: invite/remove (admins)
+   /org/[id]  ── RLS: members only ──┬─ Team: add/remove by email (admins)
                                      ├─ Billing: Upgrade → Stripe Checkout
                                      │           Stripe webhook → plan/limit
                                      │           Manage → billing portal
